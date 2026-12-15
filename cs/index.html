@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Тайный Санта</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: "Segoe UI", Roboto, -apple-system, Arial, sans-serif; overflow: hidden; }
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 24px; text-align: center; opacity: 0; pointer-events: none; transition: opacity .6s; }
+  .screen.active { opacity: 1; pointer-events: auto; }
+  h1 { font-size: 26px; line-height: 1.3; margin: 0; max-width: 340px; }
+  p { font-size: 21px; margin: 0; max-width: 340px; line-height: 1.35; }
+
+  /* CS-style button */
+  button { font-family: inherit; background: linear-gradient(#5a8f2a, #3f6a1b); color: #fff; border: 1px solid #8bc34a; border-radius: 3px; padding: 14px 44px; font-size: 17px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 18px rgba(139,195,74,.35); }
+  button:active { transform: scale(.96); }
+
+  .gift { font-size: 120px; animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-12px) rotate(4deg); } }
+
+  /* case */
+  #s3 { background: radial-gradient(circle at 50% 35%, #1d2a38 0%, #0b0f14 70%); }
+  .case-name { font-size: 15px; letter-spacing: 3px; color: #8fa3b8; text-transform: uppercase; }
+  .case-img { width: 230px; height: 230px; mix-blend-mode: screen; animation: float 3s ease-in-out infinite; }
+  .case-img.shake { animation: shake .4s infinite; }
+  @keyframes float { 50% { transform: translateY(-10px); } }
+  @keyframes shake { 20% { transform: translate(-6px,2px) rotate(-3deg); } 40% { transform: translate(6px,-2px) rotate(3deg); } 60% { transform: translate(-5px,0) rotate(-2deg); } 80% { transform: translate(5px,1px) rotate(2deg); } }
+
+  /* roulette */
+  .roulette { position: relative; width: 100%; height: 150px; overflow: hidden; background: #0e1217; border-top: 1px solid #2a3440; border-bottom: 1px solid #2a3440; display: none; }
+  .roulette::before, .roulette::after { content: ""; position: absolute; top: 0; bottom: 0; width: 60px; z-index: 2; pointer-events: none; }
+  .roulette::before { left: 0; background: linear-gradient(90deg, #0e1217, transparent); }
+  .roulette::after { right: 0; background: linear-gradient(-90deg, #0e1217, transparent); }
+  .needle { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; background: #ffb400; box-shadow: 0 0 12px #ffb400; transform: translateX(-50%); z-index: 3; }
+  .needle::before { content: ""; position: absolute; top: 0; left: -7px; border: 8px solid transparent; border-top: 10px solid #ffb400; border-bottom: 0; }
+  .needle::after { content: ""; position: absolute; bottom: 0; left: -7px; border: 8px solid transparent; border-bottom: 10px solid #ffb400; border-top: 0; }
+  .track { display: flex; height: 100%; padding: 6px 0; will-change: transform; }
+  .item { flex: 0 0 132px; height: 100%; margin: 0 2px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; background: linear-gradient(180deg, #2b3440 0%, #1a2028 100%); border-bottom: 4px solid var(--c); padding: 6px 4px; overflow: hidden; }
+  .item::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 100%, var(--c) 0%, transparent 70%); opacity: .35; }
+  .item img { position: relative; width: 120px; height: 68px; object-fit: contain; mix-blend-mode: screen; }
+  .item span { position: relative; font-size: 10px; color: #cfd8e3; text-align: center; line-height: 1.2; }
+  .item span b { display: block; color: var(--c); font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+
+  /* result */
+  #s4 { background: radial-gradient(circle at 50% 40%, #4a1414 0%, #0a0a0a 70%); }
+  .rays { position: absolute; width: 700px; height: 700px; top: 50%; left: 50%; margin: -350px 0 0 -350px; background: repeating-conic-gradient(rgba(235,75,75,.18) 0 8deg, transparent 8deg 20deg); border-radius: 50%; animation: spin 20s linear infinite; -webkit-mask: radial-gradient(circle, #000 10%, transparent 65%); mask: radial-gradient(circle, #000 10%, transparent 65%); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .drop { position: relative; width: 100%; max-width: 380px; padding: 18px 10px 14px; background: linear-gradient(180deg, #2b3440, #1a2028); border-bottom: 5px solid #eb4b4b; box-shadow: 0 0 40px rgba(235,75,75,.6); animation: pop .8s cubic-bezier(.2,1.4,.4,1); }
+  .drop img { width: 100%; mix-blend-mode: screen; }
+  .drop .nm { font-size: 18px; font-weight: 700; color: #ddd; }
+  .drop .nm .st { color: #cf6a32; }
+  .drop .rar { font-size: 12px; letter-spacing: 2px; color: #eb4b4b; text-transform: uppercase; margin-top: 4px; }
+  @keyframes pop { from { transform: scale(.2); opacity: 0; } }
+  .small { font-size: 17px; color: #ddd; position: relative; }
+  #s4 p { position: relative; }
+  .flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 10; }
+  .flash.on { animation: flash 1s; }
+  @keyframes flash { 0% { opacity: .9; } 100% { opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="flash" id="flash"></div>
+
+<div class="screen active" id="s1">
+  <h1>Привет, я твой тайный санта. Ну что, ты хорошо себя вёл?</h1>
+  <button onclick="go('s2')">Конечно!</button>
+</div>
+
+<div class="screen" id="s2">
+  <p>Я подготовил для тебя подарок 🎁</p>
+  <div class="gift">🎁</div>
+  <button onclick="go('s3')">Распаковать</button>
+</div>
+
+<div class="screen" id="s3">
+  <div class="case-name" id="caseTitle">Новогодний кейс</div>
+  <img class="case-img" id="box" src="case.jpg" alt="Кейс">
+  <div class="roulette" id="roulette"><div class="needle"></div><div class="track" id="track"></div></div>
+  <button id="openBtn" onclick="openCase()">Открыть</button>
+</div>
+
+<div class="screen" id="s4">
+  <div class="rays"></div>
+  <div class="drop">
+    <img src="usp.png" alt="USP-S Извилины">
+    <div class="nm"><span class="st">StatTrak™</span> USP-S | Извилины</div>
+    <div class="rar">Тайное</div>
+  </div>
+  <p>Вот это удача! Отправляю его тебе 🎅</p>
+  <p class="small">Сразу скажу, прости: проблемы с поставками, он будет 22-го числа.</p>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  function go(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    $(id).classList.add('active');
+  }
+
+  const BLUE = '#4b69ff', PURPLE = '#8847ff', PINK = '#d32ce6', RED = '#eb4b4b', GOLD = '#ffd700';
+  const pool = [
+    ['skin_glock.jpg', 'Glock-18 | Градиент', 'Засекреченное', BLUE],
+    ['skin_m4.jpg', 'M4A4 | Джунгли', 'Ширпотреб', BLUE],
+    ['skin_ak.jpg', 'AK-47 | Редлайн', 'Скрытое', PINK],
+    ['skin_awp.jpg', 'AWP | Космос', 'Запрещённое', PURPLE],
+    ['skin_knife.jpg', '★ Керамбит | Золото', 'Редкий особый', GOLD],
+    ['skin_glock.jpg', 'Glock-18 | Лёд', 'Армейское', BLUE],
+    ['skin_m4.jpg', 'M4A4 | Камуфляж', 'Промышленное', BLUE],
+    ['skin_ak.jpg', 'AK-47 | Тёмная кровь', 'Запрещённое', PURPLE]
+  ];
+  const WIN = 40, TOTAL = 50, W = 136;
+
+  function makeItem(d) {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.style.setProperty('--c', d[3]);
+    el.innerHTML = `<img src="${d[0]}"><span><b>${d[2]}</b>${d[1]}</span>`;
+    return el;
+  }
+
+  function openCase() {
+    $('openBtn').style.display = 'none';
+    $('box').classList.add('shake');
+    $('caseTitle').textContent = 'Открываем...';
+    setTimeout(() => {
+      $('flash').classList.add('on');
+      $('box').style.display = 'none';
+      const r = $('roulette'), t = $('track');
+      r.style.display = 'block';
+      t.innerHTML = '';
+      for (let i = 0; i < TOTAL; i++) {
+        const d = i === WIN ? ['usp.png', 'USP-S | Извилины', 'StatTrak™ Тайное', RED] : pool[Math.floor(Math.random() * pool.length)];
+        t.appendChild(makeItem(d));
+      }
+      const offset = (Math.random() - .5) * 90;
+      const target = WIN * W + W / 2 - r.clientWidth / 2 + offset;
+      t.style.transition = 'none';
+      t.style.transform = 'translateX(0)';
+      t.getBoundingClientRect();
+      t.style.transition = 'transform 7s cubic-bezier(.12,.6,.1,1)';
+      t.style.transform = `translateX(${-target}px)`;
+      setTimeout(() => { $('flash').classList.remove('on'); $('flash').classList.add('on'); go('s4'); }, 8200);
+    }, 1400);
+  }
+</script>
+</body>
+</html>
